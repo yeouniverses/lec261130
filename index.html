@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>오늘의 운세</title>
+<style>
+  :root {
+    --bg1: #0f0c29; --bg2: #302b63; --bg3: #24243e;
+    --gold: #f5d27a; --gold-dim: #c9a74f;
+    --card: rgba(255,255,255,0.07); --line: rgba(255,255,255,0.14);
+    --text: #f3f0ff; --muted: #b9b3d9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    color: var(--text);
+    background: linear-gradient(160deg, var(--bg1), var(--bg2) 55%, var(--bg3));
+    background-attachment: fixed;
+    overflow-x: hidden;
+  }
+  #stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .star {
+    position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff;
+    animation: twinkle var(--d) ease-in-out infinite; opacity: .2;
+  }
+  @keyframes twinkle { 50% { opacity: 1; transform: scale(1.4); } }
+
+  main { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 48px 20px 64px; }
+  header { text-align: center; margin-bottom: 32px; }
+  .moon { font-size: 48px; filter: drop-shadow(0 0 18px rgba(245,210,122,.6)); }
+  h1 { font-size: 32px; letter-spacing: 2px; margin-top: 8px; color: var(--gold); }
+  .today { color: var(--muted); margin-top: 6px; font-size: 15px; }
+
+  .panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 24px; backdrop-filter: blur(8px);
+  }
+  label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+  .field { margin-bottom: 16px; }
+  input, select {
+    width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: rgba(0,0,0,.25); color: var(--text); font-size: 16px; font-family: inherit;
+  }
+  input:focus, select:focus { outline: 2px solid var(--gold-dim); border-color: transparent; }
+  input::-webkit-calendar-picker-indicator { filter: invert(1); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn {
+    width: 100%; padding: 14px; border: none; border-radius: 14px; cursor: pointer;
+    font-size: 17px; font-weight: 700; font-family: inherit; color: #2a1f00;
+    background: linear-gradient(135deg, #ffe7a3, var(--gold) 50%, var(--gold-dim));
+    box-shadow: 0 6px 24px rgba(245,210,122,.3); transition: transform .15s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn.ghost { background: transparent; color: var(--gold); border: 1px solid var(--gold-dim); box-shadow: none; }
+  .error { color: #ff9b9b; font-size: 14px; margin-top: 10px; min-height: 18px; text-align: center; }
+
+  #result { display: none; margin-top: 24px; }
+  #result.show { display: block; animation: rise .6s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(20px); } }
+
+  .hero { text-align: center; }
+  .hero .who { color: var(--muted); font-size: 15px; }
+  .hero .signs { margin: 10px 0 4px; font-size: 15px; }
+  .hero .signs span { display: inline-block; padding: 4px 12px; margin: 3px; border-radius: 999px; background: rgba(245,210,122,.12); border: 1px solid rgba(245,210,122,.35); color: var(--gold); }
+  .score-ring { width: 150px; height: 150px; margin: 18px auto 8px; position: relative; }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring .num { position: absolute; inset: 0; display: grid; place-items: center; font-size: 40px; font-weight: 800; color: var(--gold); }
+  .score-ring .num small { font-size: 14px; color: var(--muted); font-weight: 400; display: block; text-align: center; margin-top: -6px; }
+  .summary { font-size: 17px; line-height: 1.7; margin-top: 8px; }
+
+  .cats { display: grid; gap: 12px; margin-top: 20px; }
+  .cat {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px;
+    opacity: 0; animation: rise .5s ease forwards;
+  }
+  .cat-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .cat-title { font-weight: 700; font-size: 16px; }
+  .stars { color: var(--gold); letter-spacing: 2px; font-size: 15px; }
+  .stars .off { color: rgba(255,255,255,.2); }
+  .cat p { color: #dcd7f5; line-height: 1.65; font-size: 15px; }
+
+  .lucky { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
+  .lucky div { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; text-align: center; }
+  .lucky .k { color: var(--muted); font-size: 13px; }
+  .lucky .v { font-size: 18px; font-weight: 700; margin-top: 4px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .swatch { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); }
+
+  .advice { margin-top: 12px; text-align: center; padding: 18px; border-radius: 16px; border: 1px dashed var(--gold-dim); color: var(--gold); line-height: 1.6; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: rgba(0,0,0,.8); padding: 10px 18px; border-radius: 999px; font-size: 14px; transition: transform .3s; z-index: 5; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 32px; opacity: .7; }
+</style>
+</head>
+<body>
+<div id="stars"></div>
+<main>
+  <header>
+    <div class="moon">🌙</div>
+    <h1>오늘의 운세</h1>
+    <div class="today" id="todayLabel"></div>
+  </header>
+
+  <section class="panel" id="formPanel">
+    <div class="field">
+      <label for="name">이름</label>
+      <input id="name" type="text" placeholder="홍길동" maxlength="20" autocomplete="name">
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="birth">생년월일</label>
+        <input id="birth" type="date" min="1900-01-01">
+      </div>
+      <div class="field">
+        <label for="gender">성별</label>
+        <select id="gender">
+          <option value="">선택 안 함</option>
+          <option value="f">여성</option>
+          <option value="m">남성</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn" id="go">✨ 운세 보기</button>
+    <div class="error" id="err"></div>
+  </section>
+
+  <section id="result"></section>
+
+  <footer>재미로 보는 운세예요. 같은 날 같은 정보로 보면 같은 결과가 나와요.</footer>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // ---------- 별 배경 ----------
+  const starBox = document.getElementById('stars');
+  for (let i = 0; i < 90; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 100 + '%';
+    s.style.setProperty('--d', (2 + Math.random() * 4).toFixed(1) + 's');
+    s.style.animationDelay = (Math.random() * 4).toFixed(1) + 's';
+    starBox.appendChild(s);
+  }
+
+  // ---------- 날짜 ----------
+  const now = new Date();
+  const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const todayKey = ymd(now);
+  const week = ['일','월','화','수','목','금','토'];
+  document.getElementById('todayLabel').textContent =
+    `${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 ${week[now.getDay()]}요일`;
+  document.getElementById('birth').max = todayKey;
+
+  // ---------- 시드 기반 난수 (같은 날+같은 정보 = 같은 결과) ----------
+  function hash(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return () => {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      return (h ^= h >>> 16) >>> 0;
+    };
+  }
+  function mulberry32(a) {
+    return () => {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------- 별자리 / 띠 ----------
+  const zodiacs = [
+    ['염소자리', 1, 19], ['물병자리', 2, 18], ['물고기자리', 3, 20], ['양자리', 4, 19],
+    ['황소자리', 5, 20], ['쌍둥이자리', 6, 21], ['게자리', 7, 22], ['사자자리', 8, 22],
+    ['처녀자리', 9, 22], ['천칭자리', 10, 23], ['전갈자리', 11, 22], ['사수자리', 12, 21], ['염소자리', 12, 31]
+  ];
+  function getZodiac(m, d) {
+    for (const [name, zm, zd] of zodiacs) if (m < zm || (m === zm && d <= zd)) return name;
+    return '염소자리';
+  }
+  const animals = ['원숭이','닭','개','돼지','쥐','소','호랑이','토끼','용','뱀','말','양'];
+  const animalEmoji = { 쥐:'🐭', 소:'🐮', 호랑이:'🐯', 토끼:'🐰', 용:'🐲', 뱀:'🐍', 말:'🐴', 양:'🐑', 원숭이:'🐵', 닭:'🐔', 개:'🐶', 돼지:'🐷' };
+  // 음력 설 이전 출생은 엄밀히는 전년도 띠지만, 간단히 양력 연도 기준으로 계산
+  const getAnimal = y => animals[y % 12];
+
+  // ---------- 운세 문구 ----------
+  const pick = (rng, arr) => arr[Math.floor(rng() * arr.length)];
+  const texts = {
+    total: {
+      high: ['막혀 있던 일이 술술 풀리는 날이에요. 미뤄둔 결정을 내리기에 좋아요.', '주변의 도움이 자연스럽게 모여드는 날. 먼저 손을 내밀면 더 큰 복이 돌아와요.', '기운이 활짝 열린 하루. 새로운 시작을 해도 좋은 흐름이 따라와요.'],
+      mid:  ['큰 기복 없이 무난한 하루예요. 평소의 리듬을 지키는 것이 가장 좋은 선택이에요.', '작은 일에서 소소한 기쁨을 찾게 되는 날. 여유를 가지면 하루가 더 편안해져요.', '준비한 만큼 결과가 나오는 날이에요. 차분하게 하나씩 처리해 보세요.'],
+      low:  ['생각대로 되지 않는 일이 있어도 조급해하지 마세요. 오늘은 숨 고르기의 날이에요.', '말 한마디에 오해가 생길 수 있어요. 중요한 대화는 한 번 더 생각하고 꺼내세요.', '무리한 계획보다는 휴식이 필요한 날. 내일을 위해 에너지를 아껴두세요.']
+    },
+    love: {
+      high: ['설레는 인연이 가까이 있어요. 평소와 다른 장소에 가보면 좋은 일이 생길지도.', '연인과의 관계가 한층 깊어지는 날. 솔직한 마음을 표현해 보세요.', '당신의 매력이 빛나는 날이에요. 자연스러운 미소가 최고의 무기예요.'],
+      mid:  ['잔잔하고 따뜻한 하루. 소중한 사람에게 안부 한마디 건네보세요.', '서두르지 않아도 괜찮아요. 천천히 알아가는 관계가 오래가요.', '작은 배려가 큰 감동으로 돌아오는 날이에요.'],
+      low:  ['사소한 말다툼에 주의하세요. 오늘은 듣는 쪽에 서는 게 좋아요.', '감정이 예민해지기 쉬운 날. 혼자만의 시간을 가지는 것도 방법이에요.', '기대가 크면 실망도 커요. 오늘은 마음을 가볍게 가져보세요.']
+    },
+    money: {
+      high: ['뜻밖의 수입이나 이득이 생길 수 있어요. 들어온 돈은 잘 지켜두세요.', '재물운이 상승하는 날. 그동안 고민하던 투자나 계획을 점검해 보기 좋아요.', '아끼던 습관이 빛을 보는 날이에요. 작은 행운이 지갑을 채워줘요.'],
+      mid:  ['수입과 지출이 균형을 이루는 날. 계획에 없던 소비만 조심하면 돼요.', '가계부를 정리해 보면 새는 돈이 보일 거예요.', '큰 변동은 없지만 꾸준함이 재산을 만드는 날이에요.'],
+      low:  ['충동구매를 조심하세요. 장바구니는 하루 묵혀두는 게 좋아요.', '돈 거래나 보증은 오늘만큼은 피하세요.', '예상치 못한 지출이 생길 수 있어요. 여유 자금을 확인해 두세요.']
+    },
+    health: {
+      high: ['몸도 마음도 가벼운 날! 가벼운 운동을 시작하기 딱 좋아요.', '컨디션이 최상이에요. 활기찬 에너지가 주변까지 밝게 해줘요.', '숙면과 좋은 식사가 활력을 두 배로 만들어줘요.'],
+      mid:  ['무리하지 않는 선에서 몸을 움직여 주세요. 스트레칭이 큰 도움이 돼요.', '물을 충분히 마시면 오후 컨디션이 확 달라져요.', '규칙적인 식사가 오늘 건강의 열쇠예요.'],
+      low:  ['피로가 쌓여 있어요. 오늘은 일찍 잠자리에 드는 것을 추천해요.', '목과 어깨가 뻐근할 수 있어요. 중간중간 쉬어가세요.', '찬 음식과 과식은 피하는 게 좋아요.']
+    },
+    work: {
+      high: ['능력을 인정받는 날이에요. 회의나 발표에서 적극적으로 의견을 내보세요.', '집중력이 높아 어려운 일도 척척 해내는 날이에요.', '좋은 아이디어가 떠오르는 날. 바로 메모해 두세요.'],
+      mid:  ['맡은 일을 꼼꼼히 마무리하는 것이 오늘의 핵심이에요.', '동료와의 협업이 순조로운 날. 함께하면 더 빨리 끝나요.', '새로운 일보다는 진행 중인 일에 집중하세요.'],
+      low:  ['실수가 생기기 쉬운 날이에요. 제출 전 한 번 더 확인하세요.', '의견 충돌이 있을 수 있어요. 한 발 물러서는 여유가 필요해요.', '오늘은 계획을 세우고 내일 실행하는 게 더 좋아요.']
+    }
+  };
+  const cats = [['total','🌟 총운'],['love','💗 애정운'],['money','💰 금전운'],['health','🍀 건강운'],['work','💼 직장·학업운']];
+  const colors = [['빨강','#e74c3c'],['주황','#f39c12'],['노랑','#f1c40f'],['초록','#2ecc71'],['하늘','#5dade2'],['파랑','#2e5bd8'],['보라','#9b59b6'],['분홍','#ff8fb1'],['하양','#ffffff'],['검정','#222222'],['금색','#d4af37'],['민트','#7fffd4']];
+  const items = ['손거울','향기 좋은 핸드크림','동전','손수건','이어폰','머리끈','볼펜','작은 노트','텀블러','반지','시계','초콜릿','우산','책갈피','립밤','사탕'];
+  const directions = ['동쪽','서쪽','남쪽','북쪽','동남쪽','동북쪽','서남쪽','서북쪽'];
+  const advices = ['오늘의 작은 친절이 내일의 큰 행운이 됩니다.','서두르지 않아도 꽃은 피어납니다.','웃는 얼굴에 복이 깃듭니다.','망설일 때는 마음이 가리키는 쪽으로.','비 온 뒤에 땅이 굳습니다.','오늘 뿌린 씨앗은 반드시 열매를 맺습니다.','쉼도 성장의 일부예요.','감사하는 마음이 운을 부릅니다.'];
+
+  const tier = s => s >= 4 ? 'high' : s >= 3 ? 'mid' : 'low';
+  const starsHtml = n => '★'.repeat(n) + `<span class="off">${'★'.repeat(5 - n)}</span>`;
+  const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  // ---------- 저장된 입력 불러오기 ----------
+  const $ = id => document.getElementById(id);
+  try {
+    const saved = JSON.parse(localStorage.getItem('fortune-input') || 'null');
+    if (saved) { $('name').value = saved.name || ''; $('birth').value = saved.birth || ''; $('gender').value = saved.gender || ''; }
+  } catch (e) {}
+
+  // ---------- 운세 생성 ----------
+  function makeFortune(name, birth, gender) {
+    const seedFn = hash(`${name}|${birth}|${gender}|${todayKey}`);
+    const rng = mulberry32(seedFn());
+    const [y, m, d] = birth.split('-').map(Number);
+    const scores = {};
+    cats.forEach(([k]) => { scores[k] = 1 + Math.floor(rng() * 5); });
+    // 총운은 다른 운의 평균 쪽으로 살짝 맞춤
+    const others = ['love','money','health','work'].reduce((a, k) => a + scores[k], 0) / 4;
+    scores.total = Math.max(1, Math.min(5, Math.round((scores.total + others * 2) / 3)));
+    const percent = Math.min(99, Math.max(40, Math.round(40 + (Object.values(scores).reduce((a,b)=>a+b,0) / 25) * 55 + rng() * 6)));
+    return {
+      name, zodiac: getZodiac(m, d), animal: getAnimal(y), scores, percent,
+      lines: Object.fromEntries(cats.map(([k]) => [k, pick(rng, texts[k][tier(scores[k])])])),
+      color: pick(rng, colors), number: 1 + Math.floor(rng() * 45),
+      item: pick(rng, items), dir: pick(rng, directions), advice: pick(rng, advices)
+    };
+  }
+
+  function render(f) {
+    const r = 58, c = 2 * Math.PI * r;
+    $('result').innerHTML = `
+      <div class="panel hero">
+        <div class="who"><b>${esc(f.name)}</b>님의 ${now.getMonth()+1}월 ${now.getDate()}일 운세</div>
+        <div class="signs"><span>${animalEmoji[f.animal]} ${f.animal}띠</span><span>✦ ${f.zodiac}</span></div>
+        <div class="score-ring">
+          <svg width="150" height="150" viewBox="0 0 150 150">
+            <circle cx="75" cy="75" r="${r}" stroke="rgba(255,255,255,.12)" stroke-width="10" fill="none"/>
+            <circle id="ring" cx="75" cy="75" r="${r}" stroke="url(#g)" stroke-width="10" fill="none"
+              stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c}" style="transition: stroke-dashoffset 1.4s ease"/>
+            <defs><linearGradient id="g"><stop offset="0" stop-color="#ffe7a3"/><stop offset="1" stop-color="#c9a74f"/></linearGradient></defs>
+          </svg>
+          <div class="num"><div><span id="pct">0</span><small>오늘의 점수</small></div></div>
+        </div>
+        <p class="summary">${f.lines.total}</p>
+      </div>
+      <div class="cats">
+        ${cats.slice(1).map(([k, t], i) => `
+          <div class="cat" style="animation-delay:${0.15 + i * 0.12}s">
+            <div class="cat-head"><span class="cat-title">${t}</span><span class="stars">${starsHtml(f.scores[k])}</span></div>
+            <p>${f.lines[k]}</p>
+          </div>`).join('')}
+      </div>
+      <div class="lucky">
+        <div><div class="k">행운의 색</div><div class="v"><span class="swatch" style="background:${f.color[1]}"></span>${f.color[0]}</div></div>
+        <div><div class="k">행운의 숫자</div><div class="v">${f.number}</div></div>
+        <div><div class="k">행운의 아이템</div><div class="v">${f.item}</div></div>
+        <div><div class="k">행운의 방향</div><div class="v">${f.dir}</div></div>
+      </div>
+      <div class="advice">“ ${f.advice} ”</div>
+      <div class="actions">
+        <button class="btn ghost" id="again">다시 입력</button>
+        <button class="btn" id="share">결과 복사</button>
+      </div>`;
+    $('result').classList.remove('show'); void $('result').offsetWidth; $('result').classList.add('show');
+
+    requestAnimationFrame(() => setTimeout(() => {
+      $('ring').style.strokeDashoffset = c * (1 - f.percent / 100);
+      let n = 0; const step = () => { n = Math.min(f.percent, n + 2); $('pct').textContent = n; if (n < f.percent) requestAnimationFrame(step); }; step();
+    }, 50));
+
+    $('again').onclick = () => { $('result').classList.remove('show'); $('formPanel').style.display = ''; window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    $('share').onclick = () => {
+      const txt = `🌙 ${f.name}님의 오늘의 운세 (${todayKey})\n점수 ${f.percent}점 · ${f.animal}띠 · ${f.zodiac}\n` +
+        cats.map(([k, t]) => `${t} ${'★'.repeat(f.scores[k])}${'☆'.repeat(5-f.scores[k])}`).join('\n') +
+        `\n행운의 색 ${f.color[0]} · 숫자 ${f.number} · 아이템 ${f.item}\n“${f.advice}”`;
+      const done = () => toast('결과를 복사했어요');
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, () => fallbackCopy(txt, done));
+      else fallbackCopy(txt, done);
+    };
+  }
+
+  function fallbackCopy(txt, done) {
+    const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { toast('복사에 실패했어요'); }
+    ta.remove();
+  }
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  $('go').onclick = () => {
+    const name = $('name').value.trim(), birth = $('birth').value, gender = $('gender').value;
+    if (!name) return ($('err').textContent = '이름을 입력해 주세요.');
+    if (!birth) return ($('err').textContent = '생년월일을 선택해 주세요.');
+    if (birth > todayKey) return ($('err').textContent = '생년월일이 오늘 이후예요.');
+    $('err').textContent = '';
+    try { localStorage.setItem('fortune-input', JSON.stringify({ name, birth, gender })); } catch (e) {}
+    $('formPanel').style.display = 'none';
+    render(makeFortune(name, birth, gender));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  ['name','birth'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click(); }));
+})();
+</script>
+</body>
+</html>
